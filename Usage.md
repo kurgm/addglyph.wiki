@@ -1,0 +1,158 @@
+> [!NOTE]
+> このページでは、addglyph の最新版に関して記載しています。  
+> このページを読む前に、ご使用のバージョンが最新であることを確認してください。
+>
+> 最新バージョンは [Releases](https://github.com/kurgm/addglyph/releases/latest) からダウンロードできます。
+
+# せつめいしょ
+
+簡単にいうとフォントに空のグリフを追加するプログラム
+
+## つかいかた
+
+1. フォントファイル(`.otf` または `.ttf` を1つだけ)とテキストファイル(複数可)を同時に選択して `addglyph.exe` にドラッグ・アンド・ドロップする
+1. テキストファイルに入ってる文字で、フォントファイルにグリフがないものを追加したフォントが新規作成される！
+
+### VS（バリエーション・シーケンス／字形指示列）の追加
+
+（version 2.0以降で利用可能です）
+
+テキストファイルの名前が `vs` で始まっている場合は特別なファイル（VSファイルと呼びます）とみなされます
+
+VSファイルは次のような形式のテキストファイルで、フォントに追加したいVSを指定します：
+
+```
+&#x4E08;&#xE0100; D
+&#x4E08;&#xE0101;
+&#x4E08;&#xE0102; D
+&#x4E08;&#xE0103;
+
+&#x9F9C;&#xE0100; D
+&#x9F9C;&#xE0101;
+&#x9F9C;&#xE0102; D
+&#x9F9C;&#xE0103;
+&#x9F9C;&#xE0104;
+&#x9F9C;&#xE0105;
+&#x9F9C;&#xE0106;
+```
+
+- 1行に1つ（ただし空行は無視されます）
+
+- （各行を）空白で区切った1列目は「基底文字」+「字形選択子」  
+  （上の例では `&#x〜〜;` の記法（下記 [ひんと](#ひんと) を参照）を使っていますが、そのまま `龜󠄁` みたいに書いても `龜&#xE0101;` みたいに書いても問題ないです）
+
+- 2列目が存在して「D」であれば、「デフォルトVS」として扱われます  
+  （上の例では、 &lt;U+4E08 U+E0100> や &lt;U+4E08 U+E0102> はデフォルトVSですが &lt;U+4E08 U+E0101> や &lt;U+4E08 U+E0103> はデフォルトVSではない（非デフォルトVS）です）
+
+  - デフォルトVSは基底文字（U+4E08）と同じ字形で表示されます（空のグリフが追加されません）
+  - 非デフォルトVSに対してはそれぞれに新しい空のグリフが追加されます
+
+## ちゅうい
+
+- テキストファイル・VSファイルはUTF-8で作成してください
+
+- ファイルの名前の先頭は `-` 以外の文字にしてください
+
+- フォントファイル以外がテキストファイル・VSファイルとみなされます  
+  （ので拡張子は `.txt` じゃなくてもいいです）  
+  （が、中身がテキストファイルじゃないと（`.doc` とか入れても）ムリです）
+
+- できたフォントは、元のフォントの拡張子の前に `_new` を付けたものになります  
+  （すでに存在する場合は勝手に上書きされます。注意）  
+  （元のフォントは変更されません）
+  - 例： `851tegaki_zatsu.ttf` → `851tegaki_zatsu_new.ttf`
+
+## ひんと
+
+テキストファイル・VSファイル内の `&#x1F600;` や `&#128512;` は、U+1F600の文字として処理されます  
+（16進数の1F600は、10進数の128512）  
+（もちろんU+1F600に限りません）
+
+## ひょうじ
+
+実行するとコンソールにいろいろ表示されます
+
+### 正常時に表示されるもの（DEBUGかINFOで始まるもの）
+
+- `DEBUG:addglyph.__main__:font file = なんとか.ttf`
+  - 処理対象のフォントファイル
+- `DEBUG:addglyph.__main__:text file(s) = かん.txt, とか.txt`
+  - 処理対象のテキストファイル
+- `DEBUG:addglyph.__main__:VS file(s) = vsほげほげ.txt`
+  - 処理対象のVSファイル
+- `DEBUG:fontTools.ttLib〜〜〜〜〜〜`
+  - ライブラリのデバッグ用メッセージ
+- `INFO:addglyph.main:cmap subtable (format=12) created`
+  - U+10000以上を追加するための処理をした
+- `INFO:addglyph.main:cmap subtable (format=14) created`
+  - VSを追加するための処理をした
+- `WARNING:fontTools.ttLib～～:'created' timestamp seems very low～～～`
+  - たぶん無視してok
+- `INFO:addglyph.main:added: U+xxxx`
+  - U+xxxxをフォントに追加した
+- `INFO:addglyph.main:already in font: U+xxxx`
+  - U+xxxxは既にフォントに入っている
+- `INFO:addglyph.main:added: U+xxxx U+yyyy as default`
+  - デフォルトVS &lt;U+xxxx U+yyyy>をフォントに追加した
+- `INFO:addglyph.main:added: U+xxxx U+yyyy as non-default`
+  - 非デフォルトVS &lt;U+xxxx U+yyyy>をフォントに追加した
+- `INFO:addglyph.main:already in font: U+xxxx U+yyyy`
+  - &lt;U+xxxx U+yyyy>は既にフォントに入っている
+- `INFO:addglyph.main:### glyphs added!`
+  - \#\#\#個のグリフを追加した
+- `INFO:addglyph.main:saving...`
+  - 保存中
+- `INFO:addglyph.main:saved successfully: なんとか_new.ttf`
+  - 保存先フォント
+- `続行するには何かキーを押してください . . .`
+  - 何かキーを押すと終了します
+
+### エラー時に表示されるもの
+
+- `usage: addglyph.exe 〜〜` の次の行に `addglyph.exe: error: no font file specified`
+  - フォントファイルが指定されていません
+- `usage: addglyph.exe 〜〜` の次の行に `addglyph.exe: error: multiple font files specified`
+  - 複数のフォントファイルが指定されています（`.otf`, `.ttf` は1つだけ指定してください）
+- `usage: addglyph.exe 〜〜` の次の行に `addglyph.exe: error: no text files or vs files specified`
+  - テキストファイルもVSファイルも指定されていません
+- `ERROR:addglyph.inputfile:Error while loading text file 'うんぬん.txt'`
+  - テキストファイルの読み込みに失敗しました（存在するテキストファイルを指定しているか確認してください）
+- `ERROR:addglyph.inputfile:Error while loading VS text file 'vsかんぬん.txt'`
+  - VSファイルの読み込みに失敗しました
+- `VSFileSyntaxError: file 'vsなんとか.txt', line #: [エラーの内容]`
+  - VSファイルの\#行目の解析に失敗しました
+  - `invalid number of columns: ##`
+    - その行を空白で区切ると3つ以上ある
+  - `invalid variation sequence length: ##`
+    - 1列目が「基底文字+字形選択子」になっていない
+  - `invalid default variation sequence option`
+    - 2列目が `D` でない
+- `ERROR:addglyph.main:Error while loading font file`
+  - フォントファイルの読み込みに失敗しました（存在する壊れていないフォントファイルを指定しているか確認してください）
+- `ERROR:addglyph.main:Error while saving font file`
+  - フォントファイルの書き込みに失敗しました（書き込みの権限があるか、ディスクに空き容量があるか、ファイルが使用中でないか確認して下さい）
+- `ERROR:addglyph.__main__:An unexpected error occurred!`, `ERROR:addglyph.__main__:(please report this to @kurgm)`
+  - 想定外のエラーが発生しました（エラーログとともに @kurgm にご報告ください）
+
+> [!NOTE]
+> 一瞬で消えて表示が見えない時はコマンド プロンプトなどから実行してください  
+> そして @kurgm まで報告していただけると助かります
+>
+> そのほかの表示があって失敗する場合も @kurgm まで報告していただけると助かります
+
+## なにかあったら
+
+@kurgm まで
+
+リリース一覧は https://github.com/kurgm/addglyph/releases をご覧ください
+
+## 法的情報
+
+このプログラムを使って作成したフォントファイルを利用・公開・販売・頒布・埋め込みその他するときにクレジット表記のようなものをしていただく必要は一切ありません  
+またフォントに特定のライセンスを付与しないといけないみたいな制約もありません
+
+このソフトウェアを使用したことによって生じたいかなる損害についても作者 @kurgm はその責任を負いません  
+フォントエディタとの相性が悪いとファイルが壊れて編集できなくなる可能性もあります（過去に例あり）ので必要に応じて使用前にフォントファイルのバックアップを取っておくことをおすすめします
+
+このソフトウェアは「fontTools」を始めとするいくつかのライブラリを使用しています  
+各ライブラリの著作権表示やライセンス情報はリポジトリ内の [license_dist.txt](https://github.com/kurgm/addglyph/blob/master/license_dist.txt) をご覧ください
